@@ -1,0 +1,1655 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>學生會光榮卸任大作戰｜北學聯寒訓·初曦（像素RPG版）</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&display=swap');
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #0f172a;
+      font-family: 'Noto Sans TC', system-ui, sans-serif;
+      color: #f8fafc;
+    }
+
+    canvas {
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+      display: block;
+    }
+
+    .gba-box {
+      background: linear-gradient(180deg, #fffdf5 0%, #f8fafc 100%);
+      color: #1e293b;
+      border: 4px solid #334155;
+      box-shadow:
+        inset 0 0 0 3px #cbd5e1,
+        0 10px 28px rgba(0, 0, 0, 0.55);
+      border-radius: 14px;
+    }
+
+    .gba-btn {
+      background: rgba(255, 255, 255, 0.92);
+      color: #0f172a;
+      border: 2.5px solid #475569;
+      border-radius: 10px;
+      transition: transform 0.08s ease, background-color 0.12s ease, border-color 0.12s ease;
+    }
+
+    .gba-btn:hover {
+      background: #fef3c7;
+      border-color: #d97706;
+    }
+
+    .gba-btn:active {
+      transform: scale(0.97);
+    }
+
+    .dpad-btn {
+      background: rgba(15, 23, 42, 0.72);
+      border: 2px solid rgba(255, 255, 255, 0.35);
+      color: #f8fafc;
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      touch-action: none;
+    }
+
+    .dpad-btn:active, .dpad-btn.pressed {
+      background: rgba(251, 191, 36, 0.85);
+      color: #0f172a;
+      border-color: #fef08a;
+    }
+
+    @keyframes shakeAlarm {
+      0%, 100% { transform: rotate(0deg) scale(1); }
+      20% { transform: rotate(-12deg) scale(1.08); }
+      40% { transform: rotate(12deg) scale(1.08); }
+      60% { transform: rotate(-8deg) scale(1.04); }
+      80% { transform: rotate(8deg) scale(1.04); }
+    }
+
+    .alarm-shake {
+      animation: shakeAlarm 0.5s ease-in-out infinite;
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .animate-fade-up {
+      animation: fadeUp 0.25s ease both;
+    }
+
+    .toast-pill {
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+
+    .toast-hidden {
+      opacity: 0;
+      transform: translate(-50%, 14px);
+      pointer-events: none;
+    }
+
+    .toast-show {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+
+    input {
+      user-select: text;
+    }
+  </style>
+</head>
+<body class="relative flex flex-col items-center justify-center">
+  <!-- Full-viewport Game Canvas -->
+  <canvas id="game-canvas" class="fixed inset-0 w-full h-full z-0"></canvas>
+
+  <!-- Top HUD Bar (shown during gameplay) -->
+  <div id="hud-top" class="hidden fixed top-2 left-2 right-2 z-20 flex items-center justify-between gap-2 pointer-events-none">
+    <div class="pointer-events-auto flex items-center gap-2 bg-slate-900/80 backdrop-blur border border-amber-300/40 rounded-xl px-3 py-1.5 shadow-lg">
+      <span id="hud-quest-icon" class="text-base">❗</span>
+      <div class="leading-tight">
+        <div id="hud-quest-label" class="text-[11px] sm:text-xs font-black text-amber-300">任務 1 / 5</div>
+        <div id="hud-quest-text" class="text-[10px] sm:text-xs text-slate-100 max-w-[170px] sm:max-w-[260px] truncate">去找左側爭吵的幹部</div>
+      </div>
+    </div>
+
+    <div class="pointer-events-auto flex items-center gap-1.5">
+      <div class="hidden sm:flex items-center gap-2 bg-slate-900/80 backdrop-blur border border-white/20 rounded-xl px-2.5 py-1.5 text-[11px] font-bold">
+        <span class="text-sky-300">🗣️ <span id="stat-rep">55</span></span>
+        <span class="text-emerald-300">🤝 <span id="stat-team">55</span></span>
+        <span class="text-amber-300">🛠️ <span id="stat-crisis">50</span></span>
+        <span class="text-rose-300">✨ <span id="stat-passion">55</span></span>
+      </div>
+      <button id="btn-sound" type="button" class="bg-slate-900/80 hover:bg-slate-800 border border-white/25 rounded-xl px-2.5 py-1.5 text-xs font-bold shadow-lg cursor-pointer">
+        🔊
+      </button>
+    </div>
+  </div>
+
+  <!-- Compact Mobile Stat Strip -->
+  <div id="hud-mobile-stats" class="hidden sm:hidden fixed top-[54px] left-2 z-20 flex items-center gap-2 bg-slate-900/75 backdrop-blur border border-white/15 rounded-lg px-2 py-1 text-[10px] font-bold pointer-events-none">
+    <span class="text-sky-300">🗣️ <span id="m-stat-rep">55</span></span>
+    <span class="text-emerald-300">🤝 <span id="m-stat-team">55</span></span>
+    <span class="text-amber-300">🛠️ <span id="m-stat-crisis">50</span></span>
+    <span class="text-rose-300">✨ <span id="m-stat-passion">55</span></span>
+  </div>
+
+  <!-- Virtual Controls (D-pad + A Button) -->
+  <div id="touch-controls" class="hidden fixed bottom-4 left-4 right-4 z-20 flex items-end justify-between pointer-events-none">
+    <!-- D-Pad -->
+    <div class="pointer-events-auto relative w-32 h-32">
+      <button data-dir="up" type="button" class="dpad-btn absolute top-0 left-1/2 -translate-x-1/2 w-11 h-11 rounded-t-xl">▲</button>
+      <button data-dir="down" type="button" class="dpad-btn absolute bottom-0 left-1/2 -translate-x-1/2 w-11 h-11 rounded-b-xl">▼</button>
+      <button data-dir="left" type="button" class="dpad-btn absolute left-0 top-1/2 -translate-y-1/2 w-11 h-11 rounded-l-xl">◀</button>
+      <button data-dir="right" type="button" class="dpad-btn absolute right-0 top-1/2 -translate-y-1/2 w-11 h-11 rounded-r-xl">▶</button>
+      <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-10 h-10 bg-slate-900/60 border border-white/20 rounded-md"></div>
+    </div>
+
+    <!-- Action Button -->
+    <div class="pointer-events-auto flex flex-col items-end gap-2">
+      <span class="hidden sm:block text-[11px] font-bold bg-slate-900/70 px-2.5 py-1 rounded-lg border border-white/15 text-slate-200">
+        方向鍵 / WASD 移動 · 空白鍵 對話
+      </span>
+      <button id="btn-action" type="button" class="w-16 h-16 rounded-full bg-gradient-to-br from-amber-300 to-orange-500 border-4 border-amber-100 text-slate-950 font-black text-xl shadow-2xl active:scale-90 transition cursor-pointer flex items-center justify-center">
+        A
+      </button>
+    </div>
+  </div>
+
+  <!-- TITLE OVERLAY -->
+  <div id="overlay-title" class="fixed inset-0 z-30 flex items-center justify-center p-4 bg-slate-950/45 backdrop-blur-[2px]">
+    <div class="w-full max-w-md bg-slate-900/90 border-2 border-amber-300/70 rounded-3xl p-6 text-center shadow-2xl animate-fade-up">
+      <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-400/20 border border-amber-300/40 text-amber-200 text-xs font-bold mb-3">
+        ☀ 北學聯寒訓 · 初曦 像素冒險
+      </div>
+      <h1 class="text-2xl sm:text-3xl font-black text-white tracking-tight mb-2">
+        學生會光榮卸任大作戰
+      </h1>
+      <p class="text-xs sm:text-sm text-slate-200 leading-relaxed mb-4">
+        像寶可夢綠寶石一樣，在校園地圖裡<span class="text-amber-300 font-bold">自由行走、找 NPC 對話</span>！<br />
+        依序解決頭上頂著「！」的 5 個學生會危機，邁向光榮卸任吧！
+      </p>
+
+      <div class="max-w-xs mx-auto mb-4 text-left">
+        <label for="input-name" class="block text-[11px] font-bold text-amber-200 mb-1">輸入角色暱稱（選填）</label>
+        <input id="input-name" type="text" maxlength="14" placeholder="例如：阿明／活動組小陳"
+          class="w-full px-3.5 py-2 rounded-xl bg-slate-950/80 border border-white/25 focus:border-amber-400 focus:outline-none text-white text-sm" />
+      </div>
+
+      <button id="btn-start" type="button" class="w-full py-3 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-400 text-slate-950 font-black text-base shadow-lg active:scale-95 transition cursor-pointer">
+        進入校園地圖 ▶
+      </button>
+
+      <p class="mt-3 text-[11px] text-slate-400">
+        手機用左下方向鍵＋右下 A 鍵｜電腦用方向鍵/WASD＋空白鍵
+      </p>
+    </div>
+  </div>
+
+  <!-- DIALOGUE & CHOICE MODAL (Emerald GBA style) -->
+  <div id="overlay-dialogue" class="hidden fixed inset-x-0 bottom-0 z-40 p-2.5 sm:p-4 flex justify-center pointer-events-none">
+    <div class="pointer-events-auto gba-box w-full max-w-2xl p-3.5 sm:p-5 animate-fade-up max-h-[82vh] overflow-y-auto">
+      <div class="flex items-start gap-3 mb-2.5">
+        <div id="dlg-avatar" class="w-11 h-11 shrink-0 rounded-xl bg-slate-800 border-2 border-amber-400 flex items-center justify-center text-2xl">
+          ⚡
+        </div>
+        <div class="flex-1 min-w-0">
+          <div class="flex items-center justify-between gap-2">
+            <span id="dlg-speaker" class="text-xs sm:text-sm font-black text-amber-700 bg-amber-100 border border-amber-300 rounded-md px-2 py-0.5">NPC</span>
+            <span id="dlg-badge" class="text-[11px] font-bold text-slate-500"></span>
+          </div>
+          <p id="dlg-text" class="mt-1.5 text-sm sm:text-base font-bold text-slate-900 leading-relaxed"></p>
+        </div>
+      </div>
+
+      <!-- 4 Choices -->
+      <div id="dlg-choices" class="hidden mt-3 space-y-2"></div>
+
+      <!-- Outcome Deltas -->
+      <div id="dlg-deltas" class="hidden mt-2.5 flex flex-wrap gap-1.5"></div>
+
+      <!-- Continue Button -->
+      <div id="dlg-footer" class="hidden mt-3 flex justify-end">
+        <button id="btn-dlg-next" type="button" class="px-5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 border-2 border-slate-800 text-slate-950 font-black text-sm cursor-pointer active:scale-95 transition">
+          繼續 ▼
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ALARM TWIST OVERLAY -->
+  <div id="overlay-alarm" class="hidden fixed inset-0 z-40 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm">
+    <div class="w-full max-w-md bg-slate-900 border-2 border-amber-300 rounded-3xl p-7 text-center shadow-2xl animate-fade-up">
+      <div class="text-6xl mb-3 inline-block alarm-shake">⏰</div>
+      <p class="text-xs font-black tracking-[0.2em] text-amber-300 mb-1">逼逼逼——逼逼逼——</p>
+      <h2 class="text-2xl font-black text-white mb-2">鬧鐘響了！</h2>
+      <p class="text-sm text-slate-200 leading-relaxed mb-5">
+        你猛然驚醒，揉了揉眼睛⋯⋯<br />
+        原來剛剛經歷的吵架、炎上、陳情跟卸任，全都是在做夢！<br />
+        窗外的微光正好透進來——<span class="text-amber-300 font-bold">北學聯寒訓·初曦</span>，才正要開始！
+      </p>
+      <button id="btn-wake" type="button" class="w-full py-3 rounded-2xl bg-gradient-to-r from-amber-300 to-orange-400 hover:from-amber-200 hover:to-orange-300 text-slate-950 font-black text-base shadow-lg cursor-pointer active:scale-95 transition">
+        關掉鬧鐘，前往初曦營地 ☀
+      </button>
+    </div>
+  </div>
+
+  <!-- ENDING OVERLAY -->
+  <div id="overlay-ending" class="hidden fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/75 backdrop-blur-sm overflow-y-auto">
+    <div class="w-full max-w-lg bg-slate-900/95 border-2 border-amber-300 rounded-3xl p-5 sm:p-7 shadow-2xl animate-fade-up my-auto max-h-[92vh] overflow-y-auto">
+      <div class="text-center mb-4">
+        <div id="end-emoji" class="mx-auto w-16 h-16 rounded-2xl bg-gradient-to-br from-amber-300 to-orange-500 flex items-center justify-center text-4xl shadow-lg mb-2 border border-white/30">
+          👑
+        </div>
+        <p class="text-xs font-bold text-amber-200"><span id="end-name">初曦勇者</span> 的寒訓專屬稱號</p>
+        <h2 id="end-title" class="text-2xl sm:text-3xl font-black text-white mt-0.5"></h2>
+        <p id="end-subtitle" class="text-xs sm:text-sm text-amber-300 font-bold mt-1"></p>
+      </div>
+
+      <div class="rounded-2xl bg-slate-950/75 border border-white/10 p-3.5 sm:p-4 mb-3.5 text-sm text-slate-100 leading-relaxed">
+        <span id="end-desc"></span>
+      </div>
+
+      <div class="grid grid-cols-4 gap-2 mb-3.5 text-center">
+        <div class="bg-slate-950/70 rounded-xl py-2 border border-white/10">
+          <div class="text-[10px] font-bold text-sky-300">🗣️ 聲望</div>
+          <div id="end-rep" class="text-lg font-black text-white">0</div>
+        </div>
+        <div class="bg-slate-950/70 rounded-xl py-2 border border-white/10">
+          <div class="text-[10px] font-bold text-emerald-300">🤝 團隊</div>
+          <div id="end-team" class="text-lg font-black text-white">0</div>
+        </div>
+        <div class="bg-slate-950/70 rounded-xl py-2 border border-white/10">
+          <div class="text-[10px] font-bold text-amber-300">🛠️ 應變</div>
+          <div id="end-crisis" class="text-lg font-black text-white">0</div>
+        </div>
+        <div class="bg-slate-950/70 rounded-xl py-2 border border-white/10">
+          <div class="text-[10px] font-bold text-rose-300">✨ 熱忱</div>
+          <div id="end-passion" class="text-lg font-black text-white">0</div>
+        </div>
+      </div>
+
+      <div class="rounded-2xl bg-amber-400/15 border border-amber-300/40 p-3.5 mb-4">
+        <div class="text-xs font-black text-amber-300 mb-1">💬 群組破冰任務</div>
+        <p id="end-prompt" class="text-sm text-amber-50 leading-relaxed"></p>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        <button id="btn-copy" type="button" class="w-full py-3 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-400 text-slate-950 font-black text-sm shadow-lg cursor-pointer active:scale-95 transition">
+          📋 複製結果分享到群組
+        </button>
+        <button id="btn-restart" type="button" class="w-full py-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-white/20 text-white font-bold text-sm cursor-pointer active:scale-95 transition">
+          🔄 再玩一次
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="toast-pill toast-hidden fixed bottom-6 left-1/2 z-[60] px-4 py-2 rounded-full bg-slate-950/95 border border-amber-300/60 text-amber-200 text-xs sm:text-sm font-bold shadow-2xl whitespace-nowrap"></div>
+
+  <script>
+    // ========= DATA (exact events & finalized endings/prompts) =========
+    const EVENTS = [
+      {
+        id: 1,
+        speaker: '爭執中的活動長＆公關長',
+        badge: '事件 1 / 5',
+        emoji: '⚡',
+        hint: '去找左側廣場吵架的幹部',
+        text: '兩個幹部因為工作分配不攏吵得不可開交、極度激烈，但雙方都有道理...我該...',
+        options: [
+          {
+            label: '趕快出來打圓場：「好啦好啦，大家都是為了活動好，先喝口水消消氣！」',
+            outcome: '現場火氣暫時降下來，大家摸摸鼻子去倒水，但根本問題還沒完全攤開，會議氣氛變得有點微妙。',
+            traitKey: 'empathy',
+            deltas: { rep: 5, team: 10, crisis: 0, passion: 5 }
+          },
+          {
+            label: '直接拿起白板筆：「先停！把兩邊的訴求寫出來，我們一條一條盤。」',
+            outcome: '白板寫滿兩側需求後，大家突然發現其實有八成重疊！衝突迅速轉化成具體分工，兩個幹部對你超佩服。',
+            traitKey: 'strategist',
+            deltas: { rep: 10, team: 15, crisis: 15, passion: 5 }
+          },
+          {
+            label: '默默關掉投影機：「今天大家腦袋都燒掉了，先解散，明天睡飽再來開會。」',
+            outcome: '大家如釋重負直接收書包閃人，隔天冷靜後確實好談很多，但進度條也默默少了一天。',
+            traitKey: 'chill',
+            deltas: { rep: 0, team: 5, crisis: 5, passion: 0 }
+          },
+          {
+            label: '悄悄打開手機傳訊息給旁邊的幹部：「哇，這季八點檔比上週還精彩欸。」',
+            outcome: '你跟旁邊幹部憋笑到肩膀發抖，但被吵架的兩人發現後氣氛瞬間結冰，下次開會大家都更提防你了⋯⋯',
+            traitKey: 'chaos',
+            deltas: { rep: -10, team: -10, crisis: -5, passion: 10 }
+          }
+        ]
+      },
+      {
+        id: 2,
+        speaker: '淋成落湯雞的市集副召',
+        badge: '事件 2 / 5',
+        emoji: '🌧️',
+        hint: '去找水池旁焦急的市集副召',
+        text: '你負責的大型校園市集因為突如其來的大雨加上動線規劃混亂，導致攤商與學生都在 Threads 上大罵「史上最爛市集」，身為總召你該怎麼辦...',
+        options: [
+          {
+            label: '發限動澄清：「天氣是不可抗力因素，現場其實也有很多玩得很開心的人啊！」',
+            outcome: '這句「其實也有人玩很開心」直接被截圖二創，Threads 留言區原地二次炎上，轉發數突破天際⋯⋯',
+            traitKey: 'chaos',
+            deltas: { rep: -20, team: -5, crisis: -10, passion: -5 }
+          },
+          {
+            label: '立刻發聲明把鍋甩給外包廠商與場地組，要求他們出面給大家一個交代。',
+            outcome: '廠商氣到揚言下次拒接合作，場地組幹部更是集體心寒、群組直接沉默一整晚。',
+            traitKey: 'chaos',
+            deltas: { rep: -15, team: -20, crisis: -5, passion: -5 }
+          },
+          {
+            label: '發長文誠懇致歉，承認雨備動線設計不良，並承諾檢討 SOP 與後續補償方案。',
+            outcome: '坦蕩負責的態度成功止血！不少攤商與學生反而留言「願意認錯已經贏過很多學生會」，聲望驚險回升。',
+            traitKey: 'strategist',
+            deltas: { rep: 20, team: 15, crisis: 20, passion: 5 }
+          },
+          {
+            label: '手機開勿擾模式、把社群通知全關，等大家下禮拜期中考就忘光了',
+            outcome: '你真的睡了場安穩好覺，期中考後熱度也的確降了，但「裝死學生會」的標籤大概會跟你到卸任。',
+            traitKey: 'chill',
+            deltas: { rep: -10, team: -5, crisis: -10, passion: -5 }
+          }
+        ]
+      },
+      {
+        id: 3,
+        speaker: '跑來通報的學權部長',
+        badge: '事件 3 / 5',
+        emoji: '🚨',
+        hint: '去找右側公告欄旁的學權部長',
+        text: '學生會粉專突然收到大量私訊陳情，表示學校剛公告「下學期宿舍門禁改回 11 點，且未經任何學生討論」，你第一個行動是？',
+        options: [
+          {
+            label: '立刻發公文給學務處與宿服組，要求召開緊急協調會釐清決策依據。',
+            outcome: '走正式程序又快又準，校方很快排定會議時間，讓你在談判桌上站穩了腳跟！',
+            traitKey: 'strategist',
+            deltas: { rep: 15, team: 5, crisis: 15, passion: 5 }
+          },
+          {
+            label: '在社群發起「反對突襲式門禁」問卷調查，收集數百份連署作為談判籌碼。',
+            outcome: '問卷半天破千人填寫，學生們感受到被代表的力量，你手里瞬間多出超強民意後盾！',
+            traitKey: 'social',
+            deltas: { rep: 20, team: 10, crisis: 10, passion: 15 }
+          },
+          {
+            label: '直接殺去學務長辦公室門口堵人，要求校方當場給出解釋並撤回公告。',
+            outcome: '氣勢滿分、熱血爆表，但校方秘書一臉驚恐請你先填預約單，反而讓後續溝通變得更硬。',
+            traitKey: 'action',
+            deltas: { rep: 5, team: 5, crisis: -5, passion: 20 }
+          },
+          {
+            label: '默默滑開租屋網開始找學校附近的套房，反正這學期住完就搬出去。',
+            outcome: '你找到了一間採光超好的套房，但粉專私訊依然炸裂，學權部長氣到想把你鎖進會議室。',
+            traitKey: 'chill',
+            deltas: { rep: -15, team: -10, crisis: -5, passion: -10 }
+          }
+        ]
+      },
+      {
+        id: 4,
+        speaker: '熱炒店乾杯的幹部們',
+        badge: '事件 4 / 5',
+        emoji: '🍻',
+        hint: '去右下角野餐桌參加慶功宴',
+        text: '歷經三個月的籌備，活動終於圓滿落幕！你跟幹部們在熱炒店辦了一場慶功宴，這時的你...',
+        options: [
+          {
+            label: '「這幾個月快累死，今晚不醉不歸，先幫我把冰塊跟啤酒補滿！」',
+            outcome: '全桌瞬間沸騰，氣氛嗨到最高點！大家把三個月的壓力通通乾杯，但隔天早八直接集體陣亡。',
+            traitKey: 'action',
+            deltas: { rep: 5, team: 15, crisis: -5, passion: 15 }
+          },
+          {
+            label: '安靜地坐在角落夾菜，看著大家劃拳、大笑，心裡覺得一切努力都值得了。',
+            outcome: '這份暖暖的成就感悄悄充滿電，身旁的幹部也跑來跟你碰杯：「謝謝你一直撐著大家！」',
+            traitKey: 'empathy',
+            deltas: { rep: 5, team: 15, crisis: 5, passion: 10 }
+          },
+          {
+            label: '覺得好吵好累、社交電量歸零，腦中只想著「等一下怎麼偷溜回家睡覺...」',
+            outcome: '你成功在大家划拳時悄悄結帳離場，回到家躺平那一刻，人生從未如此幸福（內向人懂的）。',
+            traitKey: 'chill',
+            deltas: { rep: 0, team: -5, crisis: 5, passion: 5 }
+          },
+          {
+            label: '拿著飲料滿場飛，每桌都要敬一輪、拉大家瘋狂自拍發限動紀錄這一刻！',
+            outcome: 'IG 限動洗版全校，每個人都被你拍得超好看，連隔壁社團看了都好想加入學生會！',
+            traitKey: 'social',
+            deltas: { rep: 15, team: 15, crisis: 0, passion: 20 }
+          }
+        ]
+      },
+      {
+        id: 5,
+        speaker: '下一屆的新手總召',
+        badge: '事件 5 / 5',
+        emoji: '📦',
+        hint: '去北邊學生會門口找學弟妹交接',
+        text: '任期只剩最後一個月，你把最拿手的大型活動交接給下一屆的學弟妹，但在開會時發現他們的企劃邏輯跟你以前完全不一樣，而且感覺很容易踩雷，這時你會...',
+        options: [
+          {
+            label: '忍不住直接把簡報搶過來改：「這個地方這樣做會出事啦，照我去年那套寫就好。」',
+            outcome: '企劃確實變得超穩妥，但學弟妹眼中閃過一絲失落——他們覺得自己只是執行上一屆想法的工具人。',
+            traitKey: 'action',
+            deltas: { rep: 0, team: -10, crisis: 10, passion: 0 }
+          },
+          {
+            label: '默默記下幾個大風險，會後找總召聊聊：「你們的想法很有趣，但有想過雨備跟預算爆掉怎麼辦嗎？」',
+            outcome: '既保留學弟妹的創意，又用提問幫他們長出風險意識！這是傳承中最溫柔也最強大的引導。',
+            traitKey: 'empathy',
+            deltas: { rep: 15, team: 20, crisis: 15, passion: 15 }
+          },
+          {
+            label: '笑著說：「沒關係，撞牆一次才會長大！真的出大事我再出來幫你們擦屁股。」',
+            outcome: '學弟妹感受到滿滿的信任感與安全網，幹勁十足地衝鋒陷陣（雖然你默默多祈禱了三遍）。',
+            traitKey: 'social',
+            deltas: { rep: 10, team: 15, crisis: 5, passion: 15 }
+          },
+          {
+            label: '心想「我都要卸任了，能順利辦完就好」，微笑點頭說：「好棒，照你們的想法去衝吧！」',
+            outcome: '你的卸任倒數非常平靜順利，但半年後的某天深夜，你還是接到學弟妹打來的緊急求救電話⋯⋯',
+            traitKey: 'chill',
+            deltas: { rep: -5, team: -5, crisis: -10, passion: -5 }
+          }
+        ]
+      }
+    ];
+
+    const EVENT_6 = {
+      id: 6,
+      speaker: '北學聯寒訓·初曦',
+      badge: '終章',
+      emoji: '🌅',
+      text: '鬧鐘響起，發現剛剛一切都是在做夢！現在才剛要迎接北學連寒訓-初曦，看著群組大家的自我介紹，這次寒訓你的目標是...',
+      options: [
+        {
+          label: '狂刷存在感！瘋狂換 IG、交朋友，把全台各校的學生會夥伴都變成人脈。',
+          outcome: '還沒破冰完，你的追蹤列表就多了 30 個新朋友！這趟寒訓絕對是你的最強社交主場！',
+          traitKey: 'social',
+          deltas: { rep: 15, team: 10, crisis: 0, passion: 20 }
+        },
+        {
+          label: '認真做筆記！把府會關係經營、溝通、危機處理這些技能通通學回家。',
+          outcome: '筆記本已經準備好了！你打算把每堂課的精華打包帶回學校，讓未來的學生會直接進化成完全體。',
+          traitKey: 'strategist',
+          deltas: { rep: 10, team: 5, crisis: 20, passion: 15 }
+        },
+        {
+          label: '鎖定實戰演練！超期待模擬會議與課程，直接上台過過癮。',
+          outcome: '腎上腺素開始飆升！你已經準備好在模擬會議上大顯身手，把腦中所有點子狠狠實踐一次。',
+          traitKey: 'action',
+          deltas: { rep: 15, team: 10, crisis: 15, passion: 20 }
+        },
+        {
+          label: '小孩子才做選擇，人脈、技能、實戰演練——我全都要！',
+          outcome: '霸氣宣言一出，初曦的晨光直接照在你身上！你的寒訓傳說，從現在正式開始！',
+          traitKey: 'all',
+          deltas: { rep: 20, team: 20, crisis: 20, passion: 25 }
+        }
+      ]
+    };
+
+    const ENDINGS = {
+      legend: {
+        emoji: '👑',
+        title: '六邊形戰神會長',
+        subtitle: '聲望、團隊、應變、熱忱全部點滿！',
+        desc: '無論是內部吵架、Threads 炎上還是學權突襲，你總能冷靜找到最佳解，同時把身邊的夥伴牢牢接住。帶著這份「我全都要」的野心走進北學聯寒訓·初曦，這幾天你絕對是全場最亮眼的存在！',
+        prompt: '【群組破冰】你在課業、生活跟學生會之間通常是怎麼分配時間的？在很忙的時候你會如何做時間管理？'
+      },
+      strategist: {
+        emoji: '🛡️',
+        title: '神級滅火大隊長',
+        subtitle: '白板筆一拿，風波原地退散',
+        desc: '面對突發危機與制度難題，你比誰都擅長抽絲剝繭、走正式程序與承擔責任。這場夢境已經證明你的邏輯跟應變天賦，這趟初曦寒訓的危機處理與府會關係課程，根本是為你量身打造！',
+        prompt: '【群組破冰】如果在學生會遇到活動或粉專炎上，你認為處理炎上爭議的重點是什麼？'
+      },
+      empathy: {
+        emoji: '💛',
+        title: '暖心團寵總召',
+        subtitle: '大家願意跟你拚，是因為你懂得接住人',
+        desc: '你不一定是最愛搶鋒頭的那個人，卻是團隊裡最穩定、最讓人安心的後盾。你知道活動會結束，但夥伴的情誼會留下來。這幾天記得多跟小隊員聊聊，你天生就是最棒的隊友！',
+        prompt: '【群組破冰】當兩個幹部意見不合或吵架時，你認為該如何調解？'
+      },
+      social: {
+        emoji: '✨',
+        title: '社牛人脈外交官',
+        subtitle: '只要有你在，沒有冷場只有加 IG',
+        desc: '從動員連署到慶功宴敬酒，你最擅長把人與人連結在一起，把原本緊繃的氣氛瞬間炒熱！快去趁著寒訓破冰，把北學聯各校的新朋友通通收進你的好友名單吧！',
+        prompt: '【群組破冰】你覺得讓幹部或學弟妹願意留下來一起打拚、不會中途退會的關鍵是什麼？'
+      },
+      action: {
+        emoji: '🔥',
+        title: '熱血行動先鋒',
+        subtitle: '想到就衝，氣勢先贏一半',
+        desc: '你討厭原地踏步，遇到不合理就想挺身而出、遇到好機會就想直接上台！雖然有時候衝太快會差點擦槍走火，但正是這股熱忱推動團隊前進。寒訓的實戰演練，就等你大顯身手！',
+        prompt: '【群組破冰】在辦活動或推學權議題時，你最看重團隊夥伴的什麼特質？'
+      },
+      chill: {
+        emoji: '🛌',
+        title: '人間清醒佛系王',
+        subtitle: '天塌下來之前，先把覺睡飽',
+        desc: '你非常懂得保留能量、拒絕無謂的精神內耗，在大家都燒起來的時候還能維持神秘的優雅與冷靜。其實學生會這條路很長，懂得休息的人反而走得最遠！歡迎來到初曦，今天先放輕鬆認識大家吧！',
+        prompt: '【群組破冰】你覺得學生會「交接與傳承」最需要注意的地方是什麼？'
+      },
+      chaos: {
+        emoji: '🍿',
+        title: '學生會八點檔編劇',
+        subtitle: '哪裡有瓜，哪裡就有你的身影',
+        desc: '恭喜你走出了一條最戲劇化的隱藏路線！幸好這一切真的只是在做夢，你沒有真的在 Threads 上提油救火（鬆了一口氣）。來到北學聯寒訓·初曦，就把吃瓜能量轉換成幽默感，逗笑整個小隊吧！',
+        prompt: '【群組破冰】分享一個你在學生會生涯中的各種小故事'
+      }
+    };
+
+    const STAT_META = {
+      rep: { label: '聲望', icon: '🗣️' },
+      team: { label: '團隊', icon: '🤝' },
+      crisis: { label: '應變', icon: '🛠️' },
+      passion: { label: '熱忱', icon: '✨' }
+    };
+
+    // ========= MAP DEFINITION (18 x 12 tiles) =========
+    // Legend:
+    // G = Grass, P = Path (stone/dirt), W = Wall/Tree, B = Building wall, R = Roof,
+    // D = Door, F = Fountain/Water, T = Table (hot stir-fry), N = Notice board, Fl = Flower
+    const MAP_W = 18;
+    const MAP_H = 12;
+    const TILE = 40; // logical tile size
+
+    const MAP_STRINGS = [
+      'WWWWWRRRRRRRRWWWWW',
+      'WWGGGBBBDBBBBGGGWW',
+      'WGGGGPPPPPPPPGGGGW',
+      'WGGFlGPPPPPPPGGNGW',
+      'WPPPPPPPPPPPPPPPGW',
+      'WPGPPPPPFFPPPPPPGW',
+      'WPGPPPPPFFPPPPPPGW',
+      'WGGPPPPPPPPPPPFlGW',
+      'WGGGGPPPPPPPPPTTGW',
+      'WGGFlGPPPGGGGGTTGW',
+      'WWGGGGPPPGGGGGGGWW',
+      'WWWWWWPPPWWWWWWWWW'
+    ];
+
+    const SOLID_TILES = new Set(['W', 'R', 'B', 'F', 'T', 'N']);
+
+    // Normalize string rows to tile char array
+    const mapGrid = MAP_STRINGS.map((row) => {
+      const tiles = [];
+      let i = 0;
+      while (i < row.length) {
+        if (row.slice(i, i + 2) === 'Fl') {
+          tiles.push('Fl');
+          i += 2;
+        } else {
+          tiles.push(row[i]);
+          i += 1;
+        }
+      }
+      while (tiles.length < MAP_W) tiles.push('W');
+      return tiles.slice(0, MAP_W);
+    });
+
+    // NPCs placed clearly on walkable tiles
+    const NPCS = [
+      { id: 1, x: 3, y: 4, color: '#ef4444', hair: '#1e293b', name: '活動長', idle: '「等一下再來處理吧，我們還在吵！」' },
+      { id: 2, x: 7, y: 7, color: '#3b82f6', hair: '#3f2e21', name: '市集副召', idle: '「雨越下越大⋯⋯晚點記得來救我！」' },
+      { id: 3, x: 14, y: 3, color: '#a855f7', hair: '#0f172a', name: '學權部長', idle: '「公告欄有新東西，晚點你一定要來看！」' },
+      { id: 4, x: 13, y: 8, color: '#f97316', hair: '#451a03', name: '熱炒夥伴', idle: '「等大家忙完就開桌乾杯囉！」' },
+      { id: 5, x: 8, y: 2, color: '#10b981', hair: '#27272a', name: '下屆總召', idle: '「學長姐，交接的事等一下再拜託你了！」' }
+    ];
+
+    // Extra visual partner standing next to NPC 1 for realism
+    const DECOR_NPC = { x: 2, y: 4, color: '#0ea5e9', hair: '#422006' };
+
+    // ========= SCENE 2: 北學聯寒訓·初曦 營地 =========
+    const CAMP_MAP_STRINGS = [
+      'WWWWWWWWWWWWWWWWWW',
+      'WWGGGGSSSSSSSSGGWW',
+      'WGGGGGPSSSSSSPGNGW',
+      'WGGFlGPPPPPPPPGGGW',
+      'WGGGGGPPPPPPPPFlGW',
+      'WPPPPPPPPPPPPPPPPW',
+      'WGGPPPPPPPPPPPPGGW',
+      'WGGFlGPPPCCPPPGFlW',
+      'WGGGGGPCCCCCCPGGGW',
+      'WGGGGGGPPPPPPGGGGW',
+      'WWGGGGGGPPPPGGGGWW',
+      'WWWWWWWWPPPPWWWWWW'
+    ];
+
+    const campGrid = CAMP_MAP_STRINGS.map((row) => {
+      const tiles = [];
+      let i = 0;
+      while (i < row.length) {
+        if (row.slice(i, i + 2) === 'Fl') {
+          tiles.push('Fl');
+          i += 2;
+        } else {
+          tiles.push(row[i]);
+          i += 1;
+        }
+      }
+      while (tiles.length < MAP_W) tiles.push('W');
+      return tiles.slice(0, MAP_W);
+    });
+
+    const CAMP_SOLID_TILES = new Set(['W', 'S', 'N']);
+
+    const CAMP_NPCS = [
+      {
+        id: 'youcheng',
+        role: '隊輔 祐承',
+        x: 5,
+        y: 5,
+        kind: 'youcheng',
+        label: '隊輔 祐承',
+        welcome: '嗨嗨我是祐承，歡迎來到北學聯寒訓第三小隊，期待大家玩得開心而且學到很多東西滿載而歸，有任何問題都可以問我們隊輔喔!'
+      },
+      {
+        id: 'jingyi',
+        role: '總召 敬一',
+        x: 8,
+        y: 4,
+        kind: 'jingyi',
+        label: '總召 敬一',
+        isMainQuest: true
+      },
+      {
+        id: 'jingxuan',
+        role: '隊輔 瀞萱',
+        x: 11,
+        y: 5,
+        kind: 'jingxuan',
+        label: '隊輔 瀞萱',
+        welcome: '哈囉～我是瀞萱！歡迎加入北學聯寒訓第三小隊，這幾天放輕鬆認識新朋友，一起把滿滿收穫帶回家，有任何問題都隨時來找我們喔！'
+      }
+    ];
+
+    // ========= STATE =========
+    const state = {
+      mode: 'title', // title | play | dialogue | alarm | ending
+      playerName: '初曦勇者',
+      px: 8,
+      py: 9,
+      renderX: 8,
+      renderY: 9,
+      dir: 'up', // up | down | left | right
+      moving: false,
+      stepTimer: 0,
+      stepFrame: 0,
+      stats: { rep: 55, team: 55, crisis: 50, passion: 55 },
+      traits: { strategist: 0, empathy: 0, social: 0, action: 0, chill: 0, chaos: 0, all: 0 },
+      completedCount: 0, // 0..5
+      dawnMode: false,
+      scene: 'campus', // 'campus' | 'camp'
+      greeted: {},
+      soundEnabled: true,
+      dialoguePhase: null, // 'idle' | 'choice' | 'outcome'
+      activeEvent: null,
+      activeEnding: null,
+      keysHeld: new Set(),
+      touchDir: null
+    };
+
+    // ========= AUDIO =========
+    let audioCtx = null;
+    function ensureAudio() {
+      if (!state.soundEnabled) return null;
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+      return audioCtx;
+    }
+
+    function playTone(freq, dur = 0.07, type = 'triangle', vol = 0.07, delay = 0) {
+      const ctx = ensureAudio();
+      if (!ctx) return;
+      const t = ctx.currentTime + delay;
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.type = type;
+      o.frequency.setValueAtTime(freq, t);
+      g.gain.setValueAtTime(0.001, t);
+      g.gain.exponentialRampToValueAtTime(vol, t + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      o.connect(g);
+      g.connect(ctx.destination);
+      o.start(t);
+      o.stop(t + dur + 0.02);
+    }
+
+    const sfxStep = () => playTone(190, 0.04, 'sine', 0.03, 0);
+    const sfxBlip = () => { playTone(520, 0.06, 'square', 0.04, 0); playTone(720, 0.07, 'triangle', 0.05, 0.05); };
+    const sfxGood = () => { playTone(523, 0.09, 'triangle', 0.07, 0); playTone(659, 0.09, 'triangle', 0.07, 0.08); playTone(784, 0.14, 'triangle', 0.08, 0.16); };
+    const sfxAlarm = () => { playTone(980, 0.11, 'square', 0.05, 0); playTone(980, 0.11, 'square', 0.05, 0.18); playTone(980, 0.11, 'square', 0.05, 0.36); };
+    const sfxFanfare = () => { playTone(523, 0.12, 'triangle', 0.08, 0); playTone(659, 0.12, 'triangle', 0.08, 0.11); playTone(784, 0.12, 'triangle', 0.08, 0.22); playTone(1046, 0.32, 'triangle', 0.09, 0.34); };
+
+    // ========= HELPERS =========
+    function clampStat(v) { return Math.max(0, Math.min(100, v)); }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('toast-hidden');
+      el.classList.add('toast-show');
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => {
+        el.classList.remove('toast-show');
+        el.classList.add('toast-hidden');
+      }, 2200);
+    }
+
+    function updateHUD() {
+      ['rep', 'team', 'crisis', 'passion'].forEach((k) => {
+        const v = state.stats[k];
+        document.getElementById(`stat-${k}`).textContent = v;
+        document.getElementById(`m-stat-${k}`).textContent = v;
+      });
+      if (state.completedCount < 5) {
+        const ev = EVENTS[state.completedCount];
+        document.getElementById('hud-quest-label').textContent = `任務 ${state.completedCount + 1} / 5`;
+        document.getElementById('hud-quest-text').textContent = ev.hint;
+        document.getElementById('hud-quest-icon').textContent = ev.emoji;
+      } else {
+        document.getElementById('hud-quest-label').textContent = '第三小隊 · 初曦營地';
+        document.getElementById('hud-quest-text').textContent = '找總召前先跟隊輔們對話吧~';
+        document.getElementById('hud-quest-icon').textContent = '🌅';
+      }
+    }
+
+    function isBlocked(tx, ty) {
+      if (tx < 0 || ty < 0 || tx >= MAP_W || ty >= MAP_H) return true;
+      if (state.scene === 'camp') {
+        if (CAMP_SOLID_TILES.has(campGrid[ty][tx])) return true;
+        for (const n of CAMP_NPCS) {
+          if (n.x === tx && n.y === ty) return true;
+        }
+        return false;
+      }
+      if (SOLID_TILES.has(mapGrid[ty][tx])) return true;
+      if (DECOR_NPC.x === tx && DECOR_NPC.y === ty) return true;
+      for (const n of NPCS) {
+        if (n.x === tx && n.y === ty) return true;
+      }
+      return false;
+    }
+
+    function getFacingNpc() {
+      const list = state.scene === 'camp' ? CAMP_NPCS : NPCS;
+      const dirs = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
+      const [dx, dy] = dirs[state.dir];
+      const fx = state.px + dx;
+      const fy = state.py + dy;
+      const direct = list.find((n) => n.x === fx && n.y === fy);
+      if (direct) return direct;
+      return list.find((n) => Math.abs(n.x - state.px) + Math.abs(n.y - state.py) === 1);
+    }
+
+    function getCampAvatarHtml(kind) {
+      if (kind === 'youcheng') return '🪵';
+      if (kind === 'jingxuan') return '📱';
+      if (kind === 'jingyi') return '👓';
+      return '💬';
+    }
+
+    function interact() {
+      if (state.mode !== 'play') return;
+      const npc = getFacingNpc();
+      if (!npc) return;
+
+      if (state.scene === 'camp') {
+        if (npc.isMainQuest) {
+          openEventDialogue(EVENT_6, '總召 敬一');
+        } else {
+          state.greeted[npc.id] = true;
+          openIdleDialogue(
+            { name: npc.role },
+            npc.welcome,
+            getCampAvatarHtml(npc.kind)
+          );
+        }
+        return;
+      }
+
+      const currentQuestId = state.completedCount + 1;
+      if (npc.id === currentQuestId) {
+        openEventDialogue(EVENTS[state.completedCount], npc.name);
+      } else if (npc.id < currentQuestId) {
+        openIdleDialogue(npc, '「辛苦啦！剛才的事多虧有你幫忙處理！」');
+      } else {
+        openIdleDialogue(npc, npc.idle);
+      }
+    }
+
+    function openIdleDialogue(npc, line, avatarEmoji = '💬') {
+      sfxBlip();
+      state.mode = 'dialogue';
+      state.dialoguePhase = 'idle';
+      state.keysHeld.clear();
+      state.touchDir = null;
+
+      document.getElementById('dlg-avatar').textContent = avatarEmoji;
+      document.getElementById('dlg-speaker').textContent = npc.name;
+      document.getElementById('dlg-badge').textContent = '';
+      document.getElementById('dlg-text').textContent = line;
+      document.getElementById('dlg-choices').classList.add('hidden');
+      document.getElementById('dlg-deltas').classList.add('hidden');
+      document.getElementById('dlg-footer').classList.remove('hidden');
+      document.getElementById('btn-dlg-next').textContent = '知道了 ▼';
+      document.getElementById('overlay-dialogue').classList.remove('hidden');
+    }
+
+    function openEventDialogue(ev, speakerOverride) {
+      sfxBlip();
+      state.mode = 'dialogue';
+      state.dialoguePhase = 'choice';
+      state.activeEvent = ev;
+      state.keysHeld.clear();
+      state.touchDir = null;
+
+      document.getElementById('dlg-avatar').textContent = ev.emoji;
+      document.getElementById('dlg-speaker').textContent = speakerOverride || ev.speaker;
+      document.getElementById('dlg-badge').textContent = ev.badge;
+      document.getElementById('dlg-text').textContent = ev.text;
+
+      const choicesEl = document.getElementById('dlg-choices');
+      choicesEl.innerHTML = '';
+      ev.options.forEach((opt, i) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'gba-btn w-full text-left px-3 py-2.5 flex items-start gap-2.5 cursor-pointer';
+        b.innerHTML = `<span class="shrink-0 w-6 h-6 rounded-md bg-amber-400 text-slate-950 font-black text-xs flex items-center justify-center mt-0.5">${i + 1}</span><span class="text-xs sm:text-sm font-bold leading-snug">${opt.label}</span>`;
+        b.addEventListener('click', () => chooseOption(i));
+        choicesEl.appendChild(b);
+      });
+
+      choicesEl.classList.remove('hidden');
+      document.getElementById('dlg-deltas').classList.add('hidden');
+      document.getElementById('dlg-footer').classList.add('hidden');
+      document.getElementById('overlay-dialogue').classList.remove('hidden');
+    }
+
+    function chooseOption(idx) {
+      if (state.dialoguePhase !== 'choice' || !state.activeEvent) return;
+      const opt = state.activeEvent.options[idx];
+      state.dialoguePhase = 'outcome';
+
+      Object.keys(opt.deltas).forEach((k) => {
+        state.stats[k] = clampStat(state.stats[k] + opt.deltas[k]);
+      });
+      state.traits[opt.traitKey] = (state.traits[opt.traitKey] || 0) + 1;
+      updateHUD();
+
+      const total = opt.deltas.rep + opt.deltas.team + opt.deltas.crisis + opt.deltas.passion;
+      if (total >= 15) sfxGood(); else sfxBlip();
+
+      document.getElementById('dlg-choices').classList.add('hidden');
+      document.getElementById('dlg-text').textContent = opt.outcome;
+
+      const dWrap = document.getElementById('dlg-deltas');
+      dWrap.innerHTML = '';
+      Object.keys(opt.deltas).forEach((k) => {
+        const d = opt.deltas[k];
+        if (d === 0) return;
+        const s = document.createElement('span');
+        s.className = d > 0
+          ? 'text-[11px] font-black px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-400'
+          : 'text-[11px] font-black px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 border border-rose-400';
+        s.textContent = `${STAT_META[k].icon} ${STAT_META[k].label} ${d > 0 ? '+' : ''}${d}`;
+        dWrap.appendChild(s);
+      });
+      dWrap.classList.remove('hidden');
+
+      const footer = document.getElementById('dlg-footer');
+      footer.classList.remove('hidden');
+      document.getElementById('btn-dlg-next').textContent =
+        state.activeEvent.id === 5 ? '⋯⋯等等，什麼聲音？ ▼' :
+        state.activeEvent.id === 6 ? '揭曉我的初曦稱號 🏆' : '繼續冒險 ▼';
+    }
+
+    function advanceDialogue() {
+      if (state.dialoguePhase === 'idle') {
+        document.getElementById('overlay-dialogue').classList.add('hidden');
+        state.mode = 'play';
+        state.dialoguePhase = null;
+        return;
+      }
+      if (state.dialoguePhase === 'outcome') {
+        const doneId = state.activeEvent.id;
+        document.getElementById('overlay-dialogue').classList.add('hidden');
+        state.dialoguePhase = null;
+
+        if (doneId <= 5) {
+          state.completedCount = doneId;
+          updateHUD();
+          if (doneId === 5) {
+            state.mode = 'alarm';
+            sfxAlarm();
+            document.getElementById('overlay-alarm').classList.remove('hidden');
+          } else {
+            state.mode = 'play';
+          }
+        } else {
+          showEnding();
+        }
+      }
+    }
+
+    function pickEnding() {
+      const avg = (state.stats.rep + state.stats.team + state.stats.crisis + state.stats.passion) / 4;
+      if (state.traits.all > 0 && avg >= 76) return ENDINGS.legend;
+      if (state.traits.chaos >= 2) return ENDINGS.chaos;
+
+      const cands = ['strategist', 'empathy', 'social', 'action', 'chill'];
+      let best = 'legend';
+      let score = -1;
+      cands.forEach((k) => {
+        if ((state.traits[k] || 0) > score) {
+          score = state.traits[k];
+          best = k;
+        }
+      });
+      if (score <= 1 && avg >= 72) return ENDINGS.legend;
+      return ENDINGS[best] || ENDINGS.legend;
+    }
+
+    function showEnding() {
+      state.mode = 'ending';
+      state.activeEnding = pickEnding();
+      sfxFanfare();
+
+      if (typeof confetti === 'function') {
+        confetti({ particleCount: 95, spread: 72, origin: { y: 0.6 }, colors: ['#fbbf24', '#fb923c', '#38bdf8', '#34d399', '#fef08a'] });
+      }
+
+      document.getElementById('end-emoji').textContent = state.activeEnding.emoji;
+      document.getElementById('end-name').textContent = state.playerName;
+      document.getElementById('end-title').textContent = state.activeEnding.title;
+      document.getElementById('end-subtitle').textContent = state.activeEnding.subtitle;
+      document.getElementById('end-desc').textContent = state.activeEnding.desc;
+      document.getElementById('end-prompt').textContent = state.activeEnding.prompt;
+      document.getElementById('end-rep').textContent = state.stats.rep;
+      document.getElementById('end-team').textContent = state.stats.team;
+      document.getElementById('end-crisis').textContent = state.stats.crisis;
+      document.getElementById('end-passion').textContent = state.stats.passion;
+
+      document.getElementById('hud-top').classList.add('hidden');
+      document.getElementById('hud-mobile-stats').classList.add('hidden');
+      document.getElementById('touch-controls').classList.add('hidden');
+      document.getElementById('overlay-ending').classList.remove('hidden');
+    }
+
+    function copyResult() {
+      if (!state.activeEnding) return;
+      const text =
+        `【北學聯寒訓·初曦 RPG】\n` +
+        `${state.playerName} 獲得稱號：${state.activeEnding.emoji} ${state.activeEnding.title}\n` +
+        `「${state.activeEnding.subtitle}」\n` +
+        `🗣️聲望 ${state.stats.rep}｜🤝團隊 ${state.stats.team}｜🛠️應變 ${state.stats.crisis}｜✨熱忱 ${state.stats.passion}\n` +
+        `${state.activeEnding.prompt}`;
+
+      const fallback = () => {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          showToast('已複製結果！快去群組分享 🎉');
+        } catch (e) {
+          showToast('複製失敗，請手動截圖～');
+        }
+        document.body.removeChild(ta);
+      };
+
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast('已複製結果！快去群組分享 🎉')).catch(fallback);
+      } else {
+        fallback();
+      }
+    }
+
+    function resetGame() {
+      state.mode = 'title';
+      state.px = 8; state.py = 9;
+      state.renderX = 8; state.renderY = 9;
+      state.dir = 'up';
+      state.moving = false;
+      state.stats = { rep: 55, team: 55, crisis: 50, passion: 55 };
+      state.traits = { strategist: 0, empathy: 0, social: 0, action: 0, chill: 0, chaos: 0, all: 0 };
+      state.completedCount = 0;
+      state.dawnMode = false;
+      state.scene = 'campus';
+      state.greeted = {};
+      state.activeEvent = null;
+      state.activeEnding = null;
+      state.keysHeld.clear();
+      state.touchDir = null;
+
+      document.getElementById('overlay-ending').classList.add('hidden');
+      document.getElementById('overlay-dialogue').classList.add('hidden');
+      document.getElementById('overlay-alarm').classList.add('hidden');
+      document.getElementById('overlay-title').classList.remove('hidden');
+      updateHUD();
+    }
+
+    // ========= CANVAS RENDERING (Pokémon Emerald inspired pixel tiles) =========
+    const canvas = document.getElementById('game-canvas');
+    const ctx = canvas.getContext('2d');
+    let viewW = 800, viewH = 600;
+
+    function resize() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      viewW = window.innerWidth;
+      viewH = window.innerHeight;
+      canvas.width = Math.floor(viewW * dpr);
+      canvas.height = Math.floor(viewH * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.imageSmoothingEnabled = false;
+    }
+    window.addEventListener('resize', resize);
+
+    function drawTile(type, x, y, time) {
+      // Base grass
+      ctx.fillStyle = state.dawnMode ? '#4ade80' : '#34a853';
+      ctx.fillRect(x, y, TILE, TILE);
+      ctx.fillStyle = state.dawnMode ? '#86efac' : '#43be65';
+      ctx.fillRect(x + 4, y + 6, 4, 4);
+      ctx.fillRect(x + 26, y + 24, 4, 4);
+
+      if (type === 'P') {
+        ctx.fillStyle = state.dawnMode ? '#fde68a' : '#e5d3a1';
+        ctx.fillRect(x, y, TILE, TILE);
+        ctx.fillStyle = state.dawnMode ? '#fcd34d' : '#d6bf86';
+        ctx.fillRect(x + 3, y + 3, TILE - 6, TILE - 6);
+        ctx.fillStyle = 'rgba(255,255,255,0.22)';
+        ctx.fillRect(x + 6, y + 8, 8, 3);
+        ctx.fillRect(x + 22, y + 26, 10, 3);
+      } else if (type === 'W') {
+        // Cozy pixel tree
+        ctx.fillStyle = '#5c3a21';
+        ctx.fillRect(x + 15, y + 26, 10, 12);
+        ctx.fillStyle = '#14532d';
+        ctx.beginPath();
+        ctx.arc(x + 20, y + 18, 17, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#16a34a';
+        ctx.beginPath();
+        ctx.arc(x + 20, y + 15, 14, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#4ade80';
+        ctx.fillRect(x + 13, y + 7, 6, 5);
+        ctx.fillRect(x + 23, y + 12, 4, 4);
+      } else if (type === 'R') {
+        ctx.fillStyle = state.dawnMode ? '#d97706' : '#b45309';
+        ctx.fillRect(x, y, TILE, TILE);
+        ctx.fillStyle = state.dawnMode ? '#f59e0b' : '#d97706';
+        ctx.fillRect(x, y + 4, TILE, 14);
+        ctx.fillStyle = '#78350f';
+        ctx.fillRect(x, y + TILE - 4, TILE, 4);
+      } else if (type === 'B') {
+        ctx.fillStyle = '#fef3c7';
+        ctx.fillRect(x, y, TILE, TILE);
+        ctx.fillStyle = '#334155';
+        ctx.fillRect(x + 8, y + 10, 24, 18);
+        ctx.fillStyle = '#7dd3fc';
+        ctx.fillRect(x + 11, y + 13, 18, 12);
+        ctx.fillStyle = '#92400e';
+        ctx.fillRect(x, y + TILE - 4, TILE, 4);
+      } else if (type === 'D') {
+        ctx.fillStyle = '#fef3c7';
+        ctx.fillRect(x, y, TILE, TILE);
+        ctx.fillStyle = '#78350f';
+        ctx.fillRect(x + 6, y + 6, 28, 34);
+        ctx.fillStyle = '#92400e';
+        ctx.fillRect(x + 10, y + 10, 20, 26);
+        ctx.fillStyle = '#fbbf24';
+        ctx.fillRect(x + 24, y + 22, 4, 4);
+      } else if (type === 'F') {
+        const wave = Math.sin(time * 3 + x * 0.05) * 2;
+        ctx.fillStyle = '#cbd5e1';
+        ctx.fillRect(x, y, TILE, TILE);
+        ctx.fillStyle = '#0ea5e9';
+        ctx.fillRect(x + 3, y + 3, TILE - 6, TILE - 6);
+        ctx.fillStyle = '#7dd3fc';
+        ctx.fillRect(x + 8 + wave, y + 12, 14, 4);
+        ctx.fillRect(x + 14 - wave, y + 26, 12, 4);
+      } else if (type === 'T') {
+        // Stir-fry / celebration table
+        ctx.fillStyle = '#e5d3a1';
+        ctx.fillRect(x, y, TILE, TILE);
+        ctx.fillStyle = '#dc2626';
+        ctx.fillRect(x + 4, y + 8, TILE - 8, TILE - 16);
+        ctx.fillStyle = '#fef08a';
+        ctx.fillRect(x + 9, y + 13, 8, 8);
+        ctx.fillRect(x + 22, y + 17, 7, 7);
+      } else if (type === 'N') {
+        ctx.fillStyle = '#78350f';
+        ctx.fillRect(x + 6, y + 6, 28, 22);
+        ctx.fillRect(x + 10, y + 28, 5, 10);
+        ctx.fillRect(x + 25, y + 28, 5, 10);
+        ctx.fillStyle = '#fef9c3';
+        ctx.fillRect(x + 9, y + 9, 22, 16);
+        ctx.fillStyle = '#ef4444';
+        ctx.fillRect(x + 12, y + 12, 7, 4);
+      } else if (type === 'Fl') {
+        ctx.fillStyle = '#fb7185';
+        ctx.fillRect(x + 12, y + 14, 7, 7);
+        ctx.fillStyle = '#fde047';
+        ctx.fillRect(x + 22, y + 20, 7, 7);
+        ctx.fillStyle = '#fff';
+        ctx.fillRect(x + 14, y + 16, 3, 3);
+        ctx.fillRect(x + 24, y + 22, 3, 3);
+      } else if (type === 'S') {
+        // Sunrise stage / glowing camp backdrop
+        ctx.fillStyle = '#1e3a8a';
+        ctx.fillRect(x, y, TILE, TILE);
+        ctx.fillStyle = '#3b82f6';
+        ctx.fillRect(x, y + 16, TILE, 10);
+        ctx.fillStyle = '#f59e0b';
+        ctx.fillRect(x, y + 26, TILE, 8);
+        ctx.fillStyle = '#fde68a';
+        ctx.fillRect(x, y + 34, TILE, 6);
+      } else if (type === 'C') {
+        // Cozy camp carpet / picnic plaza
+        ctx.fillStyle = '#fef3c7';
+        ctx.fillRect(x, y, TILE, TILE);
+        ctx.fillStyle = '#fbbf24';
+        ctx.fillRect(x + 2, y + 2, TILE - 4, TILE - 4);
+        ctx.fillStyle = '#fffbeb';
+        ctx.fillRect(x + 6, y + 6, TILE - 12, TILE - 12);
+      }
+    }
+
+    function drawCampNpcSprite(kind, px, py) {
+      // Ground shadow
+      ctx.fillStyle = 'rgba(0,0,0,0.28)';
+      ctx.beginPath();
+      ctx.ellipse(px + 20, py + 34, 12, 5, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      if (kind === 'jingyi') {
+        // 總召 張敬一: middle-part dark hair, glasses, light blue overshirt over white tee
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(px + 13, py + 26, 5, 8);
+        ctx.fillRect(px + 22, py + 26, 5, 8);
+        // Light blue overshirt + white inner tee
+        ctx.fillStyle = '#7dd3fc';
+        ctx.fillRect(px + 9, py + 15, 22, 12);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(px + 16, py + 15, 8, 12);
+        // Head
+        ctx.fillStyle = '#fed7aa';
+        ctx.fillRect(px + 11, py + 4, 18, 12);
+        // Hair (middle-part curtains)
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(px + 10, py + 1, 20, 5);
+        ctx.fillRect(px + 9, py + 4, 4, 5);
+        ctx.fillRect(px + 27, py + 4, 4, 5);
+        // Glasses
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(px + 12, py + 8, 7, 5);
+        ctx.fillRect(px + 21, py + 8, 7, 5);
+        ctx.fillRect(px + 19, py + 9, 2, 2);
+        ctx.fillStyle = '#e0f2fe';
+        ctx.fillRect(px + 13, py + 9, 5, 3);
+        ctx.fillRect(px + 22, py + 9, 5, 3);
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(px + 15, py + 10, 2, 2);
+        ctx.fillRect(px + 24, py + 10, 2, 2);
+      } else if (kind === 'youcheng') {
+        // 隊輔 林祐承: khaki/brown t-shirt, light grey-blue jeans, holding a wooden branch!
+        ctx.fillStyle = '#94a3b8';
+        ctx.fillRect(px + 13, py + 26, 5, 8);
+        ctx.fillRect(px + 22, py + 26, 5, 8);
+        // Earthy khaki-brown tee
+        ctx.fillStyle = '#8d6e4c';
+        ctx.fillRect(px + 9, py + 15, 22, 12);
+        ctx.fillStyle = '#a48460';
+        ctx.fillRect(px + 11, py + 17, 6, 4);
+        // Head
+        ctx.fillStyle = '#fed7aa';
+        ctx.fillRect(px + 11, py + 4, 18, 12);
+        // Short black hair
+        ctx.fillStyle = '#18181b';
+        ctx.fillRect(px + 10, py + 1, 20, 6);
+        // Happy eyes & smile
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(px + 14, py + 9, 3, 3);
+        ctx.fillRect(px + 23, py + 9, 3, 3);
+        ctx.fillStyle = '#be123c';
+        ctx.fillRect(px + 17, py + 13, 6, 2);
+        // Signature wooden branch/stick held across!
+        ctx.fillStyle = '#5c3a21';
+        ctx.fillRect(px + 2, py + 18, 36, 4);
+        ctx.fillStyle = '#7c5333';
+        ctx.fillRect(px + 6, py + 17, 28, 2);
+        ctx.fillStyle = '#5c3a21';
+        ctx.fillRect(px + 28, py + 13, 3, 6);
+      } else if (kind === 'jingxuan') {
+        // 隊輔 蔡瀞萱: long brown hair with bangs, black tee with red lettering, holding phone
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(px + 13, py + 26, 5, 8);
+        ctx.fillRect(px + 22, py + 26, 5, 8);
+        // Black t-shirt + red graphic accent
+        ctx.fillStyle = '#18181b';
+        ctx.fillRect(px + 9, py + 15, 22, 12);
+        ctx.fillStyle = '#b91c1c';
+        ctx.fillRect(px + 14, py + 19, 12, 4);
+        // Long brown hair behind head
+        ctx.fillStyle = '#5c3a21';
+        ctx.fillRect(px + 8, py + 6, 24, 18);
+        // Head
+        ctx.fillStyle = '#fed7aa';
+        ctx.fillRect(px + 11, py + 5, 18, 11);
+        // Hair top + bangs
+        ctx.fillStyle = '#4a2e1a';
+        ctx.fillRect(px + 9, py + 1, 22, 6);
+        ctx.fillRect(px + 11, py + 6, 4, 2);
+        ctx.fillRect(px + 18, py + 6, 4, 2);
+        ctx.fillRect(px + 25, py + 6, 4, 2);
+        // Cute eyes
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(px + 14, py + 10, 3, 3);
+        ctx.fillRect(px + 23, py + 10, 3, 3);
+        // Tiny phone in hand
+        ctx.fillStyle = '#cbd5e1';
+        ctx.fillRect(px + 4, py + 15, 6, 10);
+        ctx.fillStyle = '#334155';
+        ctx.fillRect(px + 5, py + 16, 4, 4);
+      }
+    }
+
+    function drawNameTag(px, py, text) {
+      ctx.font = '700 10px Noto Sans TC, sans-serif';
+      const w = Math.max(48, ctx.measureText(text).width + 10);
+      const bx = px + 20 - w / 2;
+      const by = py + 37;
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.82)';
+      ctx.beginPath();
+      ctx.roundRect(bx, by, w, 15, 5);
+      ctx.fill();
+      ctx.fillStyle = '#fef3c7';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, px + 20, by + 7.5);
+    }
+
+    function drawSprite(px, py, shirt, hair, bob = 0, step = 0, facing = 'down') {
+      // Ground shadow
+      ctx.fillStyle = 'rgba(0,0,0,0.28)';
+      ctx.beginPath();
+      ctx.ellipse(px + 20, py + 34, 12, 5, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      const yOff = bob;
+      // Legs
+      ctx.fillStyle = '#1e293b';
+      const lOff = step === 1 ? -3 : 0;
+      const rOff = step === 2 ? -3 : 0;
+      ctx.fillRect(px + 13, py + 26 + lOff, 5, 8);
+      ctx.fillRect(px + 22, py + 26 + rOff, 5, 8);
+
+      // Shirt / body
+      ctx.fillStyle = shirt;
+      ctx.fillRect(px + 10, py + 15 + yOff, 20, 12);
+      ctx.fillStyle = 'rgba(255,255,255,0.25)';
+      ctx.fillRect(px + 12, py + 17 + yOff, 6, 3);
+
+      // Head
+      ctx.fillStyle = '#fed7aa';
+      ctx.fillRect(px + 11, py + 4 + yOff, 18, 12);
+
+      // Hair
+      ctx.fillStyle = hair;
+      ctx.fillRect(px + 10, py + 2 + yOff, 20, 6);
+      if (facing === 'up') {
+        ctx.fillRect(px + 10, py + 4 + yOff, 20, 10);
+      } else {
+        // Eyes
+        ctx.fillStyle = '#0f172a';
+        if (facing === 'left') {
+          ctx.fillRect(px + 13, py + 9 + yOff, 3, 3);
+        } else if (facing === 'right') {
+          ctx.fillRect(px + 24, py + 9 + yOff, 3, 3);
+        } else {
+          ctx.fillRect(px + 14, py + 9 + yOff, 3, 3);
+          ctx.fillRect(px + 23, py + 9 + yOff, 3, 3);
+        }
+      }
+    }
+
+    function drawQuestBubble(px, py, time, text, bgColor) {
+      const floatY = Math.sin(time * 5) * 3;
+      const bx = px + 20;
+      const by = py - 8 + floatY;
+      ctx.fillStyle = bgColor;
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(bx - 12, by - 13, 24, 20, 6);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#0f172a';
+      ctx.font = '900 13px Noto Sans TC, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, bx, by - 2);
+    }
+
+    // ========= MOVEMENT LOOP =========
+    const MOVE_DELAY = 0.145;
+    let lastTime = 0;
+
+    function getInputDir() {
+      if (state.touchDir) return state.touchDir;
+      if (state.keysHeld.has('ArrowUp') || state.keysHeld.has('KeyW')) return 'up';
+      if (state.keysHeld.has('ArrowDown') || state.keysHeld.has('KeyS')) return 'down';
+      if (state.keysHeld.has('ArrowLeft') || state.keysHeld.has('KeyA')) return 'left';
+      if (state.keysHeld.has('ArrowRight') || state.keysHeld.has('KeyD')) return 'right';
+      return null;
+    }
+
+    function update(dt) {
+      // Smoothly interpolate visual position toward grid coords
+      const speed = 12;
+      state.renderX += (state.px - state.renderX) * Math.min(1, dt * speed);
+      state.renderY += (state.py - state.renderY) * Math.min(1, dt * speed);
+
+      if (state.mode !== 'play') return;
+
+      const d = getInputDir();
+      if (d) {
+        state.dir = d;
+        state.stepTimer -= dt;
+        if (state.stepTimer <= 0) {
+          const deltas = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
+          const [dx, dy] = deltas[d];
+          const nx = state.px + dx;
+          const ny = state.py + dy;
+          if (!isBlocked(nx, ny)) {
+            state.px = nx;
+            state.py = ny;
+            state.stepFrame = state.stepFrame === 1 ? 2 : 1;
+            sfxStep();
+          }
+          state.stepTimer = MOVE_DELAY;
+        }
+      } else {
+        state.stepTimer = 0;
+        state.stepFrame = 0;
+      }
+    }
+
+    function render(timeSec) {
+      ctx.fillStyle = state.dawnMode ? '#451a03' : '#0b1120';
+      ctx.fillRect(0, 0, viewW, viewH);
+
+      // Compute responsive scale so map feels lush on both desktop & mobile
+      const worldW = MAP_W * TILE;
+      const worldH = MAP_H * TILE;
+      const scaleX = viewW / worldW;
+      const scaleY = viewH / worldH;
+      const scale = Math.max(Math.min(scaleX, scaleY, 1.8), viewW < 640 ? 1.1 : 1.0);
+
+      // Center camera on player while clamping inside map bounds
+      let camX = (state.renderX + 0.5) * TILE * scale - viewW / 2;
+      let camY = (state.renderY + 0.5) * TILE * scale - viewH / 2;
+      const scaledW = worldW * scale;
+      const scaledH = worldH * scale;
+
+      if (scaledW <= viewW) {
+        camX = (scaledW - viewW) / 2;
+      } else {
+        camX = Math.max(0, Math.min(scaledW - viewW, camX));
+      }
+      if (scaledH <= viewH) {
+        camY = (scaledH - viewH) / 2;
+      } else {
+        camY = Math.max(0, Math.min(scaledH - viewH, camY));
+      }
+
+      ctx.save();
+      ctx.translate(-Math.round(camX), -Math.round(camY));
+      ctx.scale(scale, scale);
+
+      const activeGrid = state.scene === 'camp' ? campGrid : mapGrid;
+      // Draw ground & scenery
+      for (let y = 0; y < MAP_H; y++) {
+        for (let x = 0; x < MAP_W; x++) {
+          drawTile(activeGrid[y][x], x * TILE, y * TILE, timeSec);
+        }
+      }
+
+      if (state.scene === 'camp') {
+        // Glowing sunrise sun behind stage
+        ctx.fillStyle = '#fde047';
+        ctx.beginPath();
+        ctx.arc(9 * TILE, 2 * TILE + 12, 34, Math.PI, 0);
+        ctx.fill();
+        ctx.fillStyle = 'rgba(254, 240, 138, 0.35)';
+        ctx.beginPath();
+        ctx.arc(9 * TILE, 2 * TILE + 12, 46, Math.PI, 0);
+        ctx.fill();
+
+        // Camp Banner
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+        ctx.fillRect(5 * TILE + 10, 0 * TILE + 14, 7 * TILE + 20, 24);
+        ctx.fillStyle = '#fde68a';
+        ctx.font = '900 12px Noto Sans TC, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('☀ 北學聯寒訓·初曦 第三小隊 ☀', 9 * TILE, 0 * TILE + 26);
+      } else {
+        // Signpost text on Student Council Office
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.8)';
+        ctx.fillRect(6 * TILE, 0 * TILE + 12, 6 * TILE, 20);
+        ctx.fillStyle = '#fde68a';
+        ctx.font = '900 11px Noto Sans TC, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('學生會辦公室', 9 * TILE, 0 * TILE + 22);
+      }
+
+      // Draw characters sorted by Y for depth
+      const drawables = [];
+      if (state.scene === 'camp') {
+        CAMP_NPCS.forEach((n) => {
+          drawables.push({
+            y: n.y,
+            fn: () => {
+              drawCampNpcSprite(n.kind, n.x * TILE, n.y * TILE);
+              drawNameTag(n.x * TILE, n.y * TILE, n.label);
+              if (n.isMainQuest) {
+                drawQuestBubble(n.x * TILE, n.y * TILE, timeSec, '!', '#fbbf24');
+              } else {
+                const bg = n.kind === 'youcheng' ? '#bae6fd' : '#fbcfe8';
+                drawQuestBubble(n.x * TILE, n.y * TILE, timeSec, state.greeted[n.id] ? '♥' : 'Hi', bg);
+              }
+            }
+          });
+        });
+      } else {
+        drawables.push({
+          y: DECOR_NPC.y,
+          fn: () => drawSprite(DECOR_NPC.x * TILE, DECOR_NPC.y * TILE, DECOR_NPC.color, DECOR_NPC.hair, 0, 0, 'right')
+        });
+
+        NPCS.forEach((n) => {
+          drawables.push({
+            y: n.y,
+            fn: () => {
+              drawSprite(n.x * TILE, n.y * TILE, n.color, n.hair, 0, 0, 'down');
+              if (n.id === state.completedCount + 1) {
+                drawQuestBubble(n.x * TILE, n.y * TILE, timeSec, '!', '#fbbf24');
+              } else if (n.id <= state.completedCount) {
+                drawQuestBubble(n.x * TILE, n.y * TILE, timeSec, '✓', '#86efac');
+              }
+            }
+          });
+        });
+      }
+
+      drawables.push({
+        y: state.renderY + 0.01,
+        fn: () => {
+          const bob = state.stepFrame ? -2 : 0;
+          drawSprite(state.renderX * TILE, state.renderY * TILE, '#f59e0b', '#0f172a', bob, state.stepFrame, state.dir);
+        }
+      });
+
+      drawables.sort((a, b) => a.y - b.y);
+      drawables.forEach((d) => d.fn());
+
+      // Warm golden sunrise tint after waking up
+      if (state.dawnMode) {
+        ctx.fillStyle = 'rgba(251, 191, 36, 0.14)';
+        ctx.fillRect(0, 0, worldW, worldH);
+      }
+
+      ctx.restore();
+    }
+
+    function loop(ts) {
+      const timeSec = ts * 0.001;
+      const dt = Math.min(0.05, lastTime ? timeSec - lastTime : 0.016);
+      lastTime = timeSec;
+      update(dt);
+      render(timeSec);
+      requestAnimationFrame(loop);
+    }
+
+    // ========= INPUT LISTENERS =========
+    document.addEventListener('keydown', (e) => {
+      if (document.activeElement && document.activeElement.id === 'input-name') {
+        if (e.key === 'Enter') document.getElementById('btn-start').click();
+        return;
+      }
+
+      if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) {
+        e.preventDefault();
+      }
+
+      if (state.mode === 'play') {
+        state.keysHeld.add(e.code);
+        if (e.code === 'Space' || e.code === 'Enter' || e.code === 'KeyZ') {
+          interact();
+        }
+      } else if (state.mode === 'dialogue') {
+        if (state.dialoguePhase === 'choice' && ['1', '2', '3', '4'].includes(e.key)) {
+          chooseOption(Number(e.key) - 1);
+        } else if ((state.dialoguePhase === 'idle' || state.dialoguePhase === 'outcome') && (e.code === 'Space' || e.code === 'Enter' || e.code === 'KeyZ')) {
+          advanceDialogue();
+        }
+      } else if (state.mode === 'alarm' && (e.code === 'Space' || e.code === 'Enter')) {
+        document.getElementById('btn-wake').click();
+      }
+    });
+
+    document.addEventListener('keyup', (e) => {
+      state.keysHeld.delete(e.code);
+    });
+
+    // Virtual D-pad touch & mouse
+    document.querySelectorAll('.dpad-btn').forEach((btn) => {
+      const dir = btn.dataset.dir;
+      const start = (ev) => {
+        ev.preventDefault();
+        state.touchDir = dir;
+        btn.classList.add('pressed');
+      };
+      const end = () => {
+        if (state.touchDir === dir) state.touchDir = null;
+        btn.classList.remove('pressed');
+      };
+      btn.addEventListener('pointerdown', start);
+      btn.addEventListener('pointerup', end);
+      btn.addEventListener('pointerleave', end);
+      btn.addEventListener('pointercancel', end);
+    });
+
+    document.getElementById('btn-action').addEventListener('click', () => {
+      if (state.mode === 'play') interact();
+      else if (state.mode === 'dialogue') advanceDialogue();
+    });
+
+    // Buttons
+    document.getElementById('btn-start').addEventListener('click', () => {
+      const nm = document.getElementById('input-name').value.trim();
+      state.playerName = nm || '初曦勇者';
+      state.mode = 'play';
+      sfxBlip();
+      document.getElementById('overlay-title').classList.add('hidden');
+      document.getElementById('hud-top').classList.remove('hidden');
+      document.getElementById('hud-mobile-stats').classList.remove('hidden');
+      document.getElementById('touch-controls').classList.remove('hidden');
+      updateHUD();
+      showToast('走到頭上有「！」的夥伴旁按 A 對話！');
+    });
+
+    document.getElementById('btn-sound').addEventListener('click', () => {
+      state.soundEnabled = !state.soundEnabled;
+      document.getElementById('btn-sound').textContent = state.soundEnabled ? '🔊' : '🔇';
+      if (state.soundEnabled) sfxBlip();
+    });
+
+    document.getElementById('btn-dlg-next').addEventListener('click', advanceDialogue);
+
+    document.getElementById('btn-wake').addEventListener('click', () => {
+      sfxGood();
+      state.dawnMode = true;
+      state.scene = 'camp';
+      state.px = 8;
+      state.py = 9;
+      state.renderX = 8;
+      state.renderY = 9;
+      state.dir = 'up';
+      state.mode = 'play';
+      document.getElementById('overlay-alarm').classList.add('hidden');
+      updateHUD();
+      showToast('找總召前先跟隊輔們對話吧~');
+    });
+
+    document.getElementById('btn-copy').addEventListener('click', copyResult);
+    document.getElementById('btn-restart').addEventListener('click', resetGame);
+
+    // Boot
+    resize();
+    updateHUD();
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
