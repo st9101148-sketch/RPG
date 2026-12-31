@@ -312,10 +312,10 @@
     const EVENTS = [
       {
         id: 1,
-        speaker: '爭執中的活動長＆公關長',
+        speaker: '爭執中的活動長重序＆公關長寓綸',
         badge: '事件 1 / 5',
         emoji: '⚡',
-        hint: '去找左側廣場吵架的幹部',
+        hint: '去找左側廣場的重序＆寓綸',
         text: '兩個幹部因為工作分配不攏吵得不可開交、極度激烈，但雙方都有道理...我該...',
         options: [
           {
@@ -346,10 +346,10 @@
       },
       {
         id: 2,
-        speaker: '淋成落湯雞的市集副召',
+        speaker: '淋成落湯雞的市集副召米琪',
         badge: '事件 2 / 5',
         emoji: '🌧️',
-        hint: '去找水池旁焦急的市集副召',
+        hint: '去找水池旁的市集副召米琪',
         text: '你負責的大型校園市集因為突如其來的大雨加上動線規劃混亂，導致攤商與學生都在 Threads 上大罵「史上最爛市集」，身為總召你該怎麼辦...',
         options: [
           {
@@ -380,10 +380,10 @@
       },
       {
         id: 3,
-        speaker: '跑來通報的學權部長',
+        speaker: '跑來通報的學權部晨翔',
         badge: '事件 3 / 5',
         emoji: '🚨',
-        hint: '去找右側公告欄旁的學權部長',
+        hint: '去找右側公告欄旁的晨翔',
         text: '學生會粉專突然收到大量私訊陳情，表示學校剛公告「下學期宿舍門禁改回 11 點，且未經任何學生討論」，你第一個行動是？',
         options: [
           {
@@ -414,10 +414,10 @@
       },
       {
         id: 4,
-        speaker: '熱炒店乾杯的幹部們',
+        speaker: '熱炒店乾杯的亞靜與幹部們',
         badge: '事件 4 / 5',
         emoji: '🍻',
-        hint: '去右下角野餐桌參加慶功宴',
+        hint: '去右下角紅桌找亞靜慶功',
         text: '歷經三個月的籌備，活動終於圓滿落幕！你跟幹部們在熱炒店辦了一場慶功宴，這時的你...',
         options: [
           {
@@ -448,10 +448,10 @@
       },
       {
         id: 5,
-        speaker: '下一屆的新手總召',
+        speaker: '下一屆的新手總召駿源',
         badge: '事件 5 / 5',
         emoji: '📦',
-        hint: '去北邊學生會門口找學弟妹交接',
+        hint: '去北邊學生會門口找駿源交接',
         text: '任期只剩最後一個月，你把最拿手的大型活動交接給下一屆的學弟妹，但在開會時發現他們的企劃邏輯跟你以前完全不一樣，而且感覺很容易踩雷，這時你會...',
         options: [
           {
@@ -619,15 +619,15 @@
 
     // NPCs placed clearly on walkable tiles
     const NPCS = [
-      { id: 1, x: 3, y: 4, color: '#ef4444', hair: '#1e293b', name: '活動長', idle: '「等一下再來處理吧，我們還在吵！」' },
-      { id: 2, x: 7, y: 7, color: '#3b82f6', hair: '#3f2e21', name: '市集副召', idle: '「雨越下越大⋯⋯晚點記得來救我！」' },
-      { id: 3, x: 14, y: 3, color: '#a855f7', hair: '#0f172a', name: '學權部長', idle: '「公告欄有新東西，晚點你一定要來看！」' },
-      { id: 4, x: 13, y: 8, color: '#f97316', hair: '#451a03', name: '熱炒夥伴', idle: '「等大家忙完就開桌乾杯囉！」' },
-      { id: 5, x: 8, y: 2, color: '#10b981', hair: '#27272a', name: '下屆總召', idle: '「學長姐，交接的事等一下再拜託你了！」' }
+      { id: 1, kind: 'chongxu', x: 3, y: 4, color: '#ef4444', hair: '#1e293b', name: '活動長 重序', idle: '「等一下再來處理吧，我們還在吵！」' },
+      { id: 2, kind: 'miqi', x: 7, y: 7, color: '#3b82f6', hair: '#3f2e21', name: '市集副召 米琪', idle: '「雨越下越大⋯⋯晚點記得來救我！」' },
+      { id: 3, kind: 'chenxiang', x: 14, y: 3, color: '#a855f7', hair: '#0f172a', name: '學權部 晨翔', idle: '「公告欄有新東西，晚點你一定要來看！」' },
+      { id: 4, kind: 'yajing', x: 13, y: 8, color: '#f97316', hair: '#451a03', name: '熱炒夥伴 亞靜', idle: '「等大家忙完就開桌乾杯囉！」' },
+      { id: 5, kind: 'junyuan', x: 8, y: 2, color: '#10b981', hair: '#27272a', name: '下屆總召 駿源', idle: '「學長姐，交接的事等一下再拜託你了！」' }
     ];
 
     // Extra visual partner standing next to NPC 1 for realism
-    const DECOR_NPC = { x: 2, y: 4, color: '#0ea5e9', hair: '#422006' };
+    const DECOR_NPC = { kind: 'yulun', x: 2, y: 4, color: '#0ea5e9', hair: '#422006', label: '寓綸' };
 
     // ========= SCENE 2: 北學聯寒訓·初曦 營地 =========
     const CAMP_MAP_STRINGS = [
@@ -689,7 +689,7 @@
         y: 5,
         kind: 'jingxuan',
         label: '隊輔 瀞萱',
-        welcome: '哈囉～我是瀞萱！歡迎加入北學聯寒訓第三小隊，這幾天放輕鬆認識新朋友，一起把滿滿收穫帶回家，有任何問題都隨時來找我們喔！'
+        welcome: '哈囉～我是瀞萱！歡迎加入北學聯寒訓第三小隊，這幾天放輕鬆認識新朋友，一起把滿滿收穫帶回家，有問題都可以來找我們喔!'
       }
     ];
 
@@ -1193,6 +1193,203 @@
       }
     }
 
+    function drawScene1NpcSprite(kind, px, py) {
+      // Ground shadow
+      ctx.fillStyle = 'rgba(0,0,0,0.28)';
+      ctx.beginPath();
+      ctx.ellipse(px + 20, py + 34, 12, 5, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      if (kind === 'chongxu') {
+        // 活動長 林重序: black tee with white chest logo, lanyard + clear ID badge, glasses
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(px + 13, py + 26, 5, 8);
+        ctx.fillRect(px + 22, py + 26, 5, 8);
+        // Black tee
+        ctx.fillStyle = '#18181b';
+        ctx.fillRect(px + 9, py + 15, 22, 12);
+        // Small white chest graphic + lanyard badge
+        ctx.fillStyle = '#e2e8f0';
+        ctx.fillRect(px + 12, py + 18, 5, 2);
+        ctx.fillStyle = '#334155';
+        ctx.fillRect(px + 17, py + 15, 2, 7);
+        ctx.fillRect(px + 21, py + 15, 2, 7);
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(px + 16, py + 21, 8, 6);
+        ctx.fillStyle = '#cbd5e1';
+        ctx.fillRect(px + 17, py + 22, 6, 4);
+        // Head
+        ctx.fillStyle = '#fed7aa';
+        ctx.fillRect(px + 11, py + 4, 18, 12);
+        // Short black hair with bangs
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(px + 10, py + 1, 20, 6);
+        ctx.fillRect(px + 10, py + 5, 3, 4);
+        ctx.fillRect(px + 27, py + 5, 3, 4);
+        // Glasses
+        ctx.fillStyle = '#334155';
+        ctx.fillRect(px + 12, py + 8, 7, 5);
+        ctx.fillRect(px + 21, py + 8, 7, 5);
+        ctx.fillStyle = '#e0f2fe';
+        ctx.fillRect(px + 13, py + 9, 5, 3);
+        ctx.fillRect(px + 22, py + 9, 5, 3);
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(px + 15, py + 10, 2, 2);
+        ctx.fillRect(px + 24, py + 10, 2, 2);
+      } else if (kind === 'yulun') {
+        // 公關長 高寓綸: long wavy dark brown hair, white knit top, blue jeans, peace sign
+        ctx.fillStyle = '#3b82f6';
+        ctx.fillRect(px + 13, py + 26, 5, 8);
+        ctx.fillRect(px + 22, py + 26, 5, 8);
+        // Long hair back
+        ctx.fillStyle = '#3b2416';
+        ctx.fillRect(px + 8, py + 6, 24, 19);
+        // White short-sleeve zip top
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(px + 9, py + 15, 22, 11);
+        ctx.fillStyle = '#cbd5e1';
+        ctx.fillRect(px + 19, py + 15, 2, 11);
+        // Head
+        ctx.fillStyle = '#fed7aa';
+        ctx.fillRect(px + 11, py + 5, 18, 11);
+        // Hair top + bangs
+        ctx.fillStyle = '#3b2416';
+        ctx.fillRect(px + 9, py + 1, 22, 6);
+        ctx.fillRect(px + 11, py + 6, 4, 2);
+        ctx.fillRect(px + 18, py + 6, 4, 2);
+        ctx.fillRect(px + 25, py + 6, 4, 2);
+        // Eyes + blush
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(px + 14, py + 10, 3, 3);
+        ctx.fillRect(px + 23, py + 10, 3, 3);
+        ctx.fillStyle = '#fda4af';
+        ctx.fillRect(px + 12, py + 13, 3, 2);
+        ctx.fillRect(px + 25, py + 13, 3, 2);
+        // Cute raised hand (peace sign)
+        ctx.fillStyle = '#fed7aa';
+        ctx.fillRect(px + 30, py + 12, 4, 5);
+        ctx.fillRect(px + 29, py + 9, 2, 4);
+        ctx.fillRect(px + 33, py + 9, 2, 4);
+      } else if (kind === 'miqi') {
+        // 市集副召 黃米琪: neat dark bun, light blue-white puff-sleeve blouse, holding open book
+        ctx.fillStyle = '#334155';
+        ctx.fillRect(px + 13, py + 26, 5, 8);
+        ctx.fillRect(px + 22, py + 26, 5, 8);
+        // Light sky-white puff-sleeve blouse
+        ctx.fillStyle = '#e0f2fe';
+        ctx.fillRect(px + 8, py + 15, 24, 12);
+        ctx.fillStyle = '#bae6fd';
+        ctx.fillRect(px + 13, py + 16, 14, 10);
+        // Head
+        ctx.fillStyle = '#fed7aa';
+        ctx.fillRect(px + 11, py + 5, 18, 11);
+        // Low bun + bangs
+        ctx.fillStyle = '#1f2937';
+        ctx.fillRect(px + 10, py + 1, 20, 6);
+        ctx.fillRect(px + 27, py + 8, 5, 6);
+        ctx.fillRect(px + 12, py + 6, 4, 2);
+        ctx.fillRect(px + 20, py + 6, 4, 2);
+        // Gentle smile & eyes
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(px + 14, py + 10, 3, 3);
+        ctx.fillRect(px + 23, py + 10, 3, 3);
+        // Open book in hands
+        ctx.fillStyle = '#fef9c3';
+        ctx.fillRect(px + 9, py + 21, 14, 7);
+        ctx.fillStyle = '#475569';
+        ctx.fillRect(px + 15, py + 21, 2, 7);
+      } else if (kind === 'chenxiang') {
+        // 學權部 溫晨翔: black baseball cap, thin glasses, black leather jacket over white shirt
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(px + 13, py + 26, 5, 8);
+        ctx.fillRect(px + 22, py + 26, 5, 8);
+        // Black leather jacket + white collared shirt
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(px + 9, py + 15, 22, 12);
+        ctx.fillStyle = '#475569';
+        ctx.fillRect(px + 10, py + 16, 4, 9);
+        ctx.fillRect(px + 26, py + 16, 4, 9);
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(px + 16, py + 15, 8, 12);
+        // Head
+        ctx.fillStyle = '#fed7aa';
+        ctx.fillRect(px + 11, py + 6, 18, 10);
+        // Baseball cap
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(px + 10, py + 1, 20, 6);
+        ctx.fillRect(px + 8, py + 5, 24, 3);
+        ctx.fillStyle = '#94a3b8';
+        ctx.fillRect(px + 17, py + 2, 6, 2);
+        // Glasses
+        ctx.fillStyle = '#334155';
+        ctx.fillRect(px + 12, py + 9, 7, 5);
+        ctx.fillRect(px + 21, py + 9, 7, 5);
+        ctx.fillStyle = '#e0f2fe';
+        ctx.fillRect(px + 13, py + 10, 5, 3);
+        ctx.fillRect(px + 22, py + 10, 5, 3);
+      } else if (kind === 'yajing') {
+        // 熱炒夥伴 溫亞靜: shoulder-length wavy dark hair, black tee w/ white graphic, tiny white card
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(px + 13, py + 26, 5, 8);
+        ctx.fillRect(px + 22, py + 26, 5, 8);
+        // Wavy hair back
+        ctx.fillStyle = '#291b14';
+        ctx.fillRect(px + 8, py + 6, 24, 18);
+        // Black tee with white graphic
+        ctx.fillStyle = '#18181b';
+        ctx.fillRect(px + 9, py + 15, 22, 12);
+        ctx.fillStyle = '#e2e8f0';
+        ctx.fillRect(px + 13, py + 19, 6, 4);
+        // Head
+        ctx.fillStyle = '#fed7aa';
+        ctx.fillRect(px + 11, py + 5, 18, 11);
+        // Hair top + bangs
+        ctx.fillStyle = '#291b14';
+        ctx.fillRect(px + 9, py + 1, 22, 6);
+        ctx.fillRect(px + 11, py + 6, 4, 2);
+        ctx.fillRect(px + 19, py + 6, 4, 2);
+        ctx.fillRect(px + 26, py + 6, 3, 2);
+        // Eyes
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(px + 14, py + 10, 3, 3);
+        ctx.fillRect(px + 23, py + 10, 3, 3);
+        // Tiny white card
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(px + 4, py + 18, 6, 7);
+      } else if (kind === 'junyuan') {
+        // 下屆總召 陳駿源: short fluffy black hair, black tee + lanyard, holding Polaroid card
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(px + 13, py + 26, 5, 8);
+        ctx.fillRect(px + 22, py + 26, 5, 8);
+        // Black tee + lanyard cord
+        ctx.fillStyle = '#18181b';
+        ctx.fillRect(px + 9, py + 15, 22, 12);
+        ctx.fillStyle = '#475569';
+        ctx.fillRect(px + 18, py + 15, 2, 11);
+        // Head
+        ctx.fillStyle = '#fed7aa';
+        ctx.fillRect(px + 11, py + 4, 18, 12);
+        // Short black fluffy hair
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(px + 9, py + 1, 22, 6);
+        ctx.fillRect(px + 9, py + 5, 3, 4);
+        ctx.fillRect(px + 28, py + 5, 3, 4);
+        // Smiling eyes & grin
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(px + 14, py + 9, 3, 3);
+        ctx.fillRect(px + 23, py + 9, 3, 3);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(px + 17, py + 13, 6, 2);
+        // Tiny Polaroid card held up
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(px + 4, py + 11, 7, 9);
+        ctx.fillStyle = '#93c5fd';
+        ctx.fillRect(px + 5, py + 12, 5, 5);
+      } else {
+        drawSprite(px, py, '#64748b', '#0f172a', 0, 0, 'down');
+      }
+    }
+
     function drawCampNpcSprite(kind, px, py) {
       // Ground shadow
       ctx.fillStyle = 'rgba(0,0,0,0.28)';
@@ -1505,14 +1702,19 @@
       } else {
         drawables.push({
           y: DECOR_NPC.y,
-          fn: () => drawSprite(DECOR_NPC.x * TILE, DECOR_NPC.y * TILE, DECOR_NPC.color, DECOR_NPC.hair, 0, 0, 'right')
+          fn: () => {
+            drawScene1NpcSprite(DECOR_NPC.kind, DECOR_NPC.x * TILE, DECOR_NPC.y * TILE);
+            drawNameTag(DECOR_NPC.x * TILE, DECOR_NPC.y * TILE, DECOR_NPC.label);
+          }
         });
 
         NPCS.forEach((n) => {
           drawables.push({
             y: n.y,
             fn: () => {
-              drawSprite(n.x * TILE, n.y * TILE, n.color, n.hair, 0, 0, 'down');
+              drawScene1NpcSprite(n.kind, n.x * TILE, n.y * TILE);
+              const shortName = n.name.split(' ')[1] || n.name;
+              drawNameTag(n.x * TILE, n.y * TILE, shortName);
               if (n.id === state.completedCount + 1) {
                 drawQuestBubble(n.x * TILE, n.y * TILE, timeSec, '!', '#fbbf24');
               } else if (n.id <= state.completedCount) {
